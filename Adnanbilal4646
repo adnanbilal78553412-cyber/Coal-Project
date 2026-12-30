@@ -1,0 +1,97 @@
+include 'emu8086.inc'
+org 100h
+
+; ----- Input Message -----
+print 'Enter hexadecimal number (1-4 digits): '
+
+; ----- Initialization -----
+mov bx,0            ; BX mein result banega
+mov cx,0            ; CX digits ginega
+
+; ----- Input Loop -----
+INPUT:
+
+    mov ah,01h      ; aik character input lo
+    int 21h         ; character AL mein aata hai
+
+    cmp al,13       ; Enter dabaya?
+    je CHECK_INPUT
+
+    cmp cx,4        ; 4 se zyada digits allowed nahi
+    jae INVALID
+
+    ; ----- Check 0 to 9 -----
+    cmp al,'0'
+    jb INVALID
+    cmp al,'9'
+    jbe NUMBER_DIGIT
+
+    ; ----- Check A to F -----
+    cmp al,'A'
+    jb INVALID
+    cmp al,'F'
+    jbe CAPITAL_LETTER
+
+    ; ----- Check a to f -----
+    cmp al,'a'
+    jb INVALID
+    cmp al,'f'
+    jbe SMALL_LETTER
+
+    jmp INVALID
+
+; ----- Character to Value -----
+NUMBER_DIGIT:
+    sub al,30h      ; '0'-'9' se 0-9
+    jmp ADD_DIGIT
+
+CAPITAL_LETTER:
+    sub al,37h      ; 'A'-'F' se 10-15
+    jmp ADD_DIGIT
+
+SMALL_LETTER:
+    sub al,57h      ; 'a'-'f' se 10-15
+
+; ----- Result = Result x 16 + Digit -----
+ADD_DIGIT:
+    shl bx,1        ; 4 dafa left shift = 16 se multiply
+    shl bx,1
+    shl bx,1
+    shl bx,1
+
+    mov ah,0        ; AH saaf karo
+    add bx,ax       ; naya digit jama karo
+    inc cx          ; digit count barhao
+    jmp INPUT
+
+; ----- Check and Print Output -----
+CHECK_INPUT:
+
+    cmp cx,0        ; koi digit enter nahi hua?
+    je INVALID
+
+    putc 13         ; new line
+    putc 10
+
+    print 'Decimal = '
+
+    mov ax,bx
+    call print_num_uns   ; unsigned number print karo
+
+    jmp EXIT
+
+; ----- Invalid Input -----
+INVALID:
+
+    putc 13
+    putc 10
+
+    print 'Invalid Input!'
+
+; ----- Exit -----
+EXIT:
+
+    ret
+
+DEFINE_PRINT_NUM
+DEFINE_PRINT_NUM_UNS
